@@ -29,6 +29,19 @@ function initAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioConte
 function tone(kind='change'){if(!sound||!ac)return;try{let notes=kind==='tick'?[700]:kind==='finish'?[523,659,784]:[784,988];notes.forEach((hz,i)=>{let t=ac.currentTime+i*.14,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.15,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.16);});}catch(e){}}
 function role(i){return ((question+i)%4)+1;}
 function context(){return teams[round].name+' · '+(question+1)+' / 5 문제';}
+const passed=new Set();
+function passWord(){
+ if(step!==0||!['timed','between'].includes(phase)||passed.has(round))return;
+ passed.add(round);
+ current=pick();
+ used.push(current);
+ enterStep(0);
+}
+function passButton(){
+ const b=button(passed.has(round)?'패스 사용 완료':'패스 · 1회 남음',passWord);
+ b.disabled=passed.has(round);
+ return b;
+}
 function pick(){const left=pool.filter(x=>!used.includes(x));const data=new Uint32Array(1);crypto.getRandomValues(data);return left[data[0]%left.length];}
 function button(label,action,cls=''){const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=action;return b;}
 function draw(){
@@ -42,19 +55,21 @@ function draw(){
  add('div','kicker','ROUND '+(round+1)+' · '+context());add('h2','headline',question===0?teams[round].name+', 준비하세요!':teams[round].name+' '+(question+1)+'번째 문제');
  add('p','desc','이번 팀의 첫 주자만 화면을 보고, 나머지 주자는 뒤돌아 주세요.');
  const rr=document.createElement('div');rr.className='roles';['첫 그림','두 번째 그림','세 번째 그림','정답 맞히기'].forEach((s,i)=>{const r=document.createElement('span');r.className='role';r.textContent=role(i)+'번 참가자 · '+s;rr.append(r);});body.append(rr);
- actions().append(button('제시어 공개 · 시작',start,'primary'));add('p','desc','팀별 5문제 완료 후 다음 팀으로 교대합니다.');
+ actions().append(button('제시어 공개 · 시작',start,'primary'));add('p','desc',passed.has(round)?'이번 팀은 패스를 사용했습니다.':'첫 그림 시작 전까지 팀당 한 번 제시어를 바꿀 수 있어요.');
  }else if(phase==='timed'){
  if(step===0){add('div','kicker',context()+' · '+role(0)+'번 참가자만 확인');add('h2','headline word',current);add('p','desc','다른 참가자는 화면을 보지 마세요!');}
  else if(step===2){add('div','kicker',context()+' · 그림 보기');add('h2','headline',role(1)+'번 참가자, 그림을 보세요!');add('p','desc','첫 번째 그림을 5초 동안 기억하세요. 시간이 끝나면 그림을 가려 주세요.');}
  else if(step<stages.length-1){const n=step===1?1:step-1;add('div','kicker',context()+' · 그림 '+n+' / 3');add('h2','headline',role(n-1)+'번 참가자, 그려주세요!');add('p','desc',n===1?'제시어를 기억해 그림으로 표현하세요.':n===2?'방금 본 그림을 기억해 새 종이에 그려주세요.':'직전 그림만 보고 새 종이에 그림을 그려주세요.');}
  else{add('div','kicker',context()+' · 마지막 주자');add('h2','headline',role(3)+'번 참가자, 정답 작성!');add('p','desc','마지막 그림을 보고 정답을 종이에 적어 주세요.');}
- add('div','timer '+(step===0?'small':''),'').id='timer';const p=document.createElement('div');p.className='progress';p.innerHTML='<i id="fill"></i>';body.append(p);if(step!==0)actions().append(button(paused?'계속 진행':'일시정지',togglePause,'ghost'));paintTimer();
+ add('div','timer '+(step===0?'small':''),'').id='timer';const p=document.createElement('div');p.className='progress';p.innerHTML='<i id="fill"></i>';body.append(p);if(step===0)actions().append(passButton());else actions().append(button(paused?'계속 진행':'일시정지',togglePause,'ghost'));paintTimer();
  }else if(phase==='between'){
  const next=stages[step+1];
  add('div','kicker',context()+' · 시간 종료');
  add('h2','headline',stages[step][0]+(step===0?' 확인':'')+' 끝!');
  add('p','desc',['첫 번째 그림을 그릴 준비를 해주세요.','다음 참가자가 준비되면 그림을 보여주세요.','첫 번째 그림을 가려주세요.','다음 참가자에게 두 번째 그림만 보여주세요.','마지막 그림을 보고 정답을 쓸 준비를 해주세요.'][step]);
- actions().append(button('다음 · '+next[0]+' '+next[1]+'초',advance,'primary'));
+ const row=actions();
+ if(step===0)row.append(passButton());
+ row.append(button('다음 · '+next[0]+' '+next[1]+'초',advance,'primary'));
  }else if(phase==='waiting'){add('div','kicker',context()+' · TIME OVER');add('h2','headline','정답 작성 끝!');add('p','desc','이번 팀의 답안지를 확인했으면 정답을 공개하세요.');actions().append(button('다음 · 정답 공개',reveal,'primary'));}
  else if(phase==='reveal'){add('div','kicker',context()+' · 정답은');add('h2','headline word',current);add('p','desc','이번 팀의 정답 또는 오답을 선택한 뒤 점수를 확정하세요.');const b=button(question<4?'점수 확정 · 다음 문제':round===2?'점수 확정 · 최종 결과':'점수 확정 · 다음 팀',commit,'primary');b.id='commit';b.disabled=votes[round]===null;actions().append(b);}
  else{const max=Math.max(...scores);const names=teams.filter((t,i)=>scores[i]===max).map(t=>t.name);add('div','kicker','3라운드 · 15문제 완료');add('h2','headline',names.length===3?'모두 수고했어요!':names.join(' · ')+' '+(names.length>1?'공동 우승!':'우승!'));add('p','desc',names.length===3?'세 팀 모두 동점입니다.':'축하합니다!');const r=document.createElement('div');r.className='finalrows';teams.forEach((t,i)=>{const e=document.createElement('div');e.textContent=t.name;const b=document.createElement('b');b.textContent=scores[i]+'점';e.append(b);r.append(e)});body.append(r);const h=document.createElement('div');h.className='history';results.forEach((x,i)=>{const e=document.createElement('span');e.textContent=teams[x.team].name+' '+(x.question+1)+'번 · '+(x.correct?'✓ ':'✕ ')+x.word;h.append(e)});const detail=document.createElement('details');detail.className='result-details';const summary=document.createElement('summary');summary.textContent='15문제 결과 보기';detail.append(summary,h);body.append(detail);actions().append(button('새 게임 시작',()=>reset(true),'primary'));}
@@ -69,6 +84,6 @@ function tick(){if(paused||phase!=='timed')return;remain=Math.max(0,deadline-Dat
 function togglePause(){if(step===0||phase!=='timed')return; if(!paused){remain=Math.max(0,deadline-Date.now());paused=true;clearInterval(clock)}else{paused=false;deadline=Date.now()+remain;clock=setInterval(tick,60)}draw()}
 function reveal(){if(phase!=='waiting')return;initAudio();tone('finish');phase='reveal';draw()}
 function commit(){if(phase!=='reveal'||votes[round]===null)return;results.push({team:round,question,word:current,correct:votes[round]});if(votes[round])scores[round]+=4;current=null;if(question<4){question++;phase='ready';step=-1}else if(round===2){phase='finished';tone('finish')}else{round++;question=0;phase='ready';step=-1}draw()}
-function reset(skip=false){if(!skip&&phase!=='ready'&&!confirm('현재 게임과 점수를 모두 초기화할까요?'))return;if(!skip&&(round>0||question>0)&&phase==='ready'&&!confirm('진행 중인 라운드와 점수를 모두 초기화할까요?'))return;clearInterval(clock);round=0;question=0;phase='ready';step=-1;current=null;used=[];results=[];scores=[0,0,0];votes=[null,null,null];paused=false;draw()}
+function reset(skip=false){if(!skip&&phase!=='ready'&&!confirm('현재 게임과 점수를 모두 초기화할까요?'))return;if(!skip&&(round>0||question>0)&&phase==='ready'&&!confirm('진행 중인 라운드와 점수를 모두 초기화할까요?'))return;clearInterval(clock);round=0;question=0;phase='ready';step=-1;current=null;passed.clear();used=[];results=[];scores=[0,0,0];votes=[null,null,null];paused=false;draw()}
 $('reset').onclick=()=>reset();$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'♪ 알림음 켜짐':'♪ 알림음 꺼짐';if(sound){initAudio();tone()}};$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){alert('전체화면을 지원하지 않는 환경입니다. 브라우저의 F11 키를 이용해 주세요.')}};document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'⛶ 전체화면 종료':'⛶ 전체화면'});draw();
 </script></body></html>
