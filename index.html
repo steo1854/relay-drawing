@@ -9,7 +9,7 @@
 <div class="roundbar"><div class="round-label">ROUND <b id="round">01</b> / 03 <span class="question-counter">· 문제 <b id="question">01</b> / 05</span></div><div class="rounddots" id="dots" aria-label="라운드 진행 상태"></div></div>
 <section class="stage" aria-label="게임 진행 화면"><div class="steps" id="steps"></div><div class="stage-body" id="stagebody" aria-live="polite"></div></section>
 <section aria-label="팀 점수"><div class="scorehead"><span>팀별 점수</span><span>문제당 정답 1점 · 팀별 최대 5점</span></div><div class="teams" id="teams"></div></section>
-<footer class="footer"><span>4명 × 3팀 · 팀당 5문제 · 총 15문제</span><span>제시어 5초 · 그리기 각 20초 · 정답 작성 15초</span></footer>
+<footer class="footer"><span>4명 × 3팀 · 팀당 5문제 · 총 15문제</span><span>제시어 5초 · 그리기 각 20초 · 첫 그림 보기 5초 · 정답 작성 15초</span></footer>
 </main>
 <script>
 'use strict';
@@ -21,7 +21,7 @@ const pool=[
 '손흥민','유재석','백종원','아이유','박명수','김연아','강호동','마이클 잭슨','찰리 채플린','아인슈타인','세종대왕','이순신','마릴린 먼로','프레디 머큐리','엘비스 프레슬리','싸이','스티브 잡스','마이클 조던','박지성','신사임당',
 '남산서울타워','자유의 여신상','빅벤','콜로세움','개선문','타지마할','만리장성','피사의 사탑','경복궁','숭례문','제주 돌하르방','성산일출봉','광안대교','롯데월드타워','첨성대','스핑크스','시드니 하버 브리지','금문교','모아이 석상','남대문시장'
 ];
-const stages=[['제시어',5],['첫 번째 그림',20],['두 번째 그림',20],['세 번째 그림',20],['정답 작성',15]];
+const stages=[['제시어',5],['첫 번째 그림',20],['그림 보기',5],['두 번째 그림',20],['세 번째 그림',20],['정답 작성',15]];
 const teams=[{name:'A팀',color:'#f08d82'},{name:'B팀',color:'#a5d9a6'},{name:'C팀',color:'#f5d17d'}];
 const $=id=>document.getElementById(id);
 let round=0, question=0, phase='ready', step=-1, current=null, used=[], results=[], votes=[null,null,null], scores=[0,0,0], deadline=0, remain=0, total=0, lastSec=-1, clock=null, paused=false, sound=true, ac=null;
@@ -45,7 +45,8 @@ function draw(){
  actions().append(button('제시어 공개 · 시작',start,'primary'));add('p','desc','팀별 5문제 완료 후 다음 팀으로 교대합니다.');
  }else if(phase==='timed'){
  if(step===0){add('div','kicker',context()+' · '+role(0)+'번 참가자만 확인');add('h2','headline word',current);add('p','desc','다른 참가자는 화면을 보지 마세요!');}
- else if(step<4){add('div','kicker',context()+' · 그림 '+step+' / 3');add('h2','headline',role(step-1)+'번 참가자, 그려주세요!');add('p','desc',step===1?'제시어를 기억해 그림으로 표현하세요.': '직전 그림만 보고 새 종이에 그림을 그려주세요.');}
+ else if(step===2){add('div','kicker',context()+' · 그림 보기');add('h2','headline',role(1)+'번 참가자, 그림을 보세요!');add('p','desc','첫 번째 그림을 5초 동안 기억하세요. 시간이 끝나면 그림을 가려 주세요.');}
+ else if(step<stages.length-1){const n=step===1?1:step-1;add('div','kicker',context()+' · 그림 '+n+' / 3');add('h2','headline',role(n-1)+'번 참가자, 그려주세요!');add('p','desc',n===1?'제시어를 기억해 그림으로 표현하세요.':n===2?'방금 본 그림을 기억해 새 종이에 그려주세요.':'직전 그림만 보고 새 종이에 그림을 그려주세요.');}
  else{add('div','kicker',context()+' · 마지막 주자');add('h2','headline',role(3)+'번 참가자, 정답 작성!');add('p','desc','마지막 그림을 보고 정답을 종이에 적어 주세요.');}
  add('div','timer '+(step===0?'small':''),'').id='timer';const p=document.createElement('div');p.className='progress';p.innerHTML='<i id="fill"></i>';body.append(p);if(step!==0)actions().append(button(paused?'계속 진행':'일시정지',togglePause,'ghost'));paintTimer();
  }else if(phase==='waiting'){add('div','kicker',context()+' · TIME OVER');add('h2','headline','정답 작성 끝!');add('p','desc','이번 팀의 답안지를 확인했으면 정답을 공개하세요.');actions().append(button('정답 공개',reveal,'primary'));}
@@ -57,7 +58,7 @@ function renderTeams(){const box=$('teams');box.replaceChildren(...teams.map((t,
 function start(){if(phase!=='ready')return;initAudio();current=pick();used.push(current);votes=[null,null,null];enterStep(0)}
 function enterStep(i){clearInterval(clock);step=i;phase='timed';paused=false;total=stages[i][1]*1000;remain=total;deadline=Date.now()+total;lastSec=-1;tone();draw();clock=setInterval(tick,60)}
 function paintTimer(){let sec=Math.max(0,Math.ceil(remain/1000));let el=$('timer');if(el){el.textContent=sec+'초';el.classList.toggle('urgent',sec<=3);$('fill').style.width=(100*remain/total)+'%';}}
-function tick(){if(paused||phase!=='timed')return;remain=Math.max(0,deadline-Date.now());paintTimer();const sec=Math.ceil(remain/1000);if(sec<=3&&sec>0&&sec!==lastSec)tone('tick');lastSec=sec;if(remain<=0){if(step<4)enterStep(step+1);else{clearInterval(clock);phase='waiting';tone('finish');draw()}}}
+function tick(){if(paused||phase!=='timed')return;remain=Math.max(0,deadline-Date.now());paintTimer();const sec=Math.ceil(remain/1000);if(sec<=3&&sec>0&&sec!==lastSec)tone('tick');lastSec=sec;if(remain<=0){if(step<stages.length-1)enterStep(step+1);else{clearInterval(clock);phase='waiting';tone('finish');draw()}}}
 function togglePause(){if(step===0||phase!=='timed')return; if(!paused){remain=Math.max(0,deadline-Date.now());paused=true;clearInterval(clock)}else{paused=false;deadline=Date.now()+remain;clock=setInterval(tick,60)}draw()}
 function reveal(){if(phase!=='waiting')return;initAudio();tone('finish');phase='reveal';draw()}
 function commit(){if(phase!=='reveal'||votes[round]===null)return;results.push({team:round,question,word:current,correct:votes[round]});if(votes[round])scores[round]++;current=null;if(question<4){question++;phase='ready';step=-1}else if(round===2){phase='finished';tone('finish')}else{round++;question=0;phase='ready';step=-1}draw()}
