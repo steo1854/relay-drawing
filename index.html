@@ -1,0 +1,86 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>릴레이 드로잉</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#251e39;background:radial-gradient(#d6ceef 1px,transparent 1.3px) 0 0/21px 21px,#f3efff;font: bold 16px Arial,sans-serif;letter-spacing:-.6px}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}button:hover{filter:brightness(.96)}button:active{translate:0 2px}button:disabled{opacity:.55;cursor:default}header{display:flex;justify-content:space-between;align-items:center;padding:22px 4vw}header button,dialog button{border:2px solid;border-radius:24px;background:white;padding:9px 16px;font-size:14px}header b{display:flex;align-items:center;gap:8px;font-size:19px}main{width:min(620px,87%);margin:2vh auto 60px;text-align:center}h1{font-size:clamp(34px,6vw,58px);letter-spacing:-3px;margin:0 0 30px;font-weight:1000}h1 span{color:#7342e9}nav,section,footer{display:flex;align-items:center;gap:12px}nav button,.box,#spin{border:3px solid #251e39;box-shadow:0 4px #251e39;border-radius:18px;background:#fff}nav button{width:33%;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 0;font-size:21px}nav button[aria-pressed=true]{background:#ffdf62}svg{width:46px;height:46px;stroke:#251e39;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.box{position:relative;margin:30px 0 22px;background:#9466ff;border-radius:32px;padding:32px 24px 22px;box-shadow:inset 0 6px #be9fff,inset 0 -8px #7544d6,0 6px #251e39}
+.lights{position:absolute;top:10px;left:7%;width:86%;display:flex;justify-content:space-between}i{width:13px;height:13px;border:2px solid;border-radius:50%;background:#ffe674}
+#screen{border:3px solid;border-radius:18px;background:linear-gradient(#e6dfeb,#fff 24%,#fff 76%,#e6dfeb);height:clamp(160px,24vh,235px);display:grid;place-items:center;position:relative;overflow:hidden}
+#screen:before,#screen:after{content:"";position:absolute;left:0;border:14px solid transparent;border-left:19px solid #ff625d}#screen:after{left:auto;right:0;rotate:180deg}
+#word{font-size:76px;font-weight:1000;letter-spacing:-3px}#word em{display:inline-block;font:bold 86px Arial;color:#ffdb50;-webkit-text-stroke:3px #251e39;text-shadow:0 4px #251e39;rotate:-10deg;margin:0 10px}#word em:nth-child(2){color:#ffa3b8;rotate:9deg}
+#lever{position:absolute;right:-60px;top:30%;width:60px;height:105px;transform-origin:bottom}
+section{justify-content:space-between;margin-top:18px;color:white}#count{background:white;border:2px solid;border-radius:14px;color:#251e39;display:flex;align-items:center}#count button{font-size:25px;width:43px;height:42px}input[type=number]{appearance:textfield;border:none;width:46px;text-align:center;font-size:20px}input::-webkit-inner-spin-button{appearance:none}
+#spin{background:#ffdf62;width:100%;font-size:25px;padding:17px}footer{justify-content:space-between;margin-top:25px;color:#63587e;font-size:14px}footer button{padding:5px}dialog{border:3px solid;border-radius:20px;width:min(440px,94%)}textarea,dialog input{width:100%;padding:10px;margin-bottom:10px}textarea{height:36vh}dialog p{line-height:1.65}#history{max-height:50vh;overflow:auto;line-height:2}
+@media(max-width:770px){#lever{display:none}nav{gap:7px}nav button{flex-direction:column;font-size:16px;gap:4px}.box{padding:30px 12px 20px}#word em{font-size:60px;margin:4px}footer{font-size:13px}header b{font-size:16px}section{font-size:14px}#count button{width:34px}header{padding:16px}#hint{display:none}}
+</style>
+<header><b><svg viewBox="0 0 56 56"><path fill="#ffdc61" d="M6 49l4-17L39 3l14 14-29 29z"/><path fill="#ffa3b8" d="M31 11l8-8 14 14-8 8z"/><path d="M10 32l14 14M17 39l20-20"/></svg>릴레이 드로잉</b><button id="edit">⚙ 주제 편집</button></header>
+<main><h1>제시어 <span>슬롯머신</span></h1>
+<nav>
+<button><svg viewBox="0 0 56 56"><path fill="#ffad65" d="M5 27L6 5l15 9q7-2 14 0L50 5l1 22Q58 51 28 51T5 27Z"/><path d="M17 27v3m22-3v3M24 35q4 6 8 0M1 34l9 2m36 0 9-2M24 14v5m8-5v5"/></svg><span></span></button>
+<button><svg viewBox="0 0 56 56"><path fill="#ff776d" d="M5 24Q6 11 28 16Q52 10 51 28Q46 54 32 50L25 50Q9 54 5 24Z"/><path fill="#91da83" d="M28 15Q28 1 45 4Q42 16 28 15Z"/><path d="M28 16L23 5M19 30v2m18-2v2m-12 4q3 4 6 0"/></svg><span></span></button>
+<button><svg viewBox="0 0 56 56"><rect x="20" y="3" width="16" height="15" rx="6"/><rect x="4" y="26" width="48" height="22" rx="6" fill="#ffa3b8"/><rect x="9" y="10" width="38" height="42" rx="12" fill="#81caff"/><rect x="15" y="32" width="26" height="14" rx="4" fill="#ffe26c"/><path d="M19 21v2m18-2v2m-12 1q3 4 6 0"/></svg><span></span></button></nav>
+<div class=box><div class=lights></div><svg id=lever viewBox="0 0 60 105"><path fill="#cdc0ef" d="M1 75H21V22H35V85Q35 94 24 94H1Z"/><circle cx="28" cy="23" r="21" fill="#ff6863"/><path stroke="white" stroke-width="5" d="M17 19q1-5 7-7"/></svg>
+<div id=screen aria-live=polite><div id=word></div></div>
+<section><div id=count><button id=minus aria-label="개수 줄이기">−</button><input id=num type=number min=1 value=5 aria-label="제시어 개수">개<button id=plus aria-label="개수 늘리기">+</button></div><span id=status></span></section></div>
+<button id=spin></button>
+<footer><button id=logBtn>☷ 뽑은 기록</button><span id=hint>스페이스바로 돌리기</span><button id=reset>↻ 초기화</button></footer></main>
+<dialog id=modal><h2 id=heading></h2><div id=content></div><button id=closeBtn>닫기</button> <button id=ok></button></dialog>
+<script src=words.js></script><script>
+const $=id=>document.getElementById(id),tabs=[...document.querySelectorAll('nav button')]
+let data=JSON.parse(localStorage.getItem('relay-v1')||'null')||lists.map((words,i)=>({words,name:['동물','음식','사물'][i],used:[],goal:5,n:0})),idx=0,busy=false
+const current=()=>data[idx],save=()=>localStorage.setItem('relay-v1',JSON.stringify(data))
+document.querySelector('.lights').innerHTML='<i></i>'.repeat(13)
+tabs.forEach((b,i)=>b.onclick=()=>{idx=i;render()})
+function show(w){
+$('word').style.fontSize='min(84px,'+62/Math.max(3,w.length)+'vw)'
+if(w)$('word').textContent=w
+else $('word').innerHTML='<em>?</em>'.repeat(3)
+}
+function render(){
+let d=current(),left=100-d.used.length
+tabs.forEach((b,i)=>{b.lastElementChild.textContent=data[i].name;b.setAttribute('aria-pressed',i===idx)})
+show(d.used.at(-1)||'')
+$('num').value=d.goal;$('num').max=left+d.n
+for(let id of ['minus','plus','num'])$(id).disabled=d.n>0
+$('status').textContent=d.n+' / '+d.goal+'개  ·  남은 '+left+'개'
+$('spin').textContent=d.n===d.goal?(left?'새 라운드 시작':'100개 완료 · 다시 시작'):d.n?'다음 제시어  ▶':'▶  슬롯 돌리기'
+}
+function change(v){let d=current();d.goal=Math.min(100-d.used.length,Math.max(1,Math.round(+v||1)));save();render()}
+$('minus').onclick=()=>change(current().goal-1)
+$('plus').onclick=()=>change(current().goal+1)
+$('num').onchange=e=>change(e.target.value)
+function fresh(d){d.n=0;d.goal=Math.min(d.goal,100-d.used.length);save();render();show('')}
+$('spin').onclick=async()=>{
+if(busy)return
+let d=current()
+if(d.n===d.goal)return d.used.length===100?$('reset').click():fresh(d)
+busy=true
+document.querySelectorAll('button,input').forEach(b=>b.disabled=true)
+let pool=d.words.filter(w=>!d.used.includes(w))
+$('lever').animate([{transform:'scaleY(1)'},{transform:'scaleY(.4)'},{transform:'scaleY(1)'}],500)
+for(let i=0;i<11;i++){
+show(pool[Math.floor(Math.random()*pool.length)])
+$('word').animate([{translate:'0 -40px',opacity:.3},{translate:'0 0',opacity:1}],55+i*6)
+await new Promise(r=>setTimeout(r,50+i*7))
+}
+d.used.push(pool[Math.floor(Math.random()*pool.length)]);d.n++
+document.querySelectorAll('button,input').forEach(b=>b.disabled=false)
+busy=false;save();render()
+}
+document.onkeydown=e=>{if(e.code==='Space'&&!$('modal').open&&e.target.tagName!=='INPUT'){e.preventDefault();if(!e.repeat)$('spin').click()}}
+function popup(title,html,label,fn){
+$('heading').textContent=current().name+' · '+title;$('content').innerHTML=html;$('ok').hidden=!label;$('ok').textContent=label||'';$('ok').onclick=()=>{if(fn()!==false)$('modal').close()};$('modal').showModal()
+}
+$('closeBtn').onclick=()=>$('modal').close()
+$('logBtn').onclick=()=>{popup('뽑은 기록','<div id=history></div>');$('history').innerText=current().used.map((w,i)=>i+1+'. '+w).reverse().join('\n')||'아직 뽑은 제시어가 없어요.'}
+$('reset').onclick=()=>popup('초기화','<p>이 주제의 기록을 지우고 100개로 다시 시작할까요?</p>','초기화',()=>{current().used=[];fresh(current())})
+$('edit').onclick=()=>{
+let d=current()
+popup('주제 편집','<p>제시어 100개를 한 줄에 하나씩 입력하세요. 저장하면 이 주제의 기록이 초기화됩니다.</p><input id=titleInput maxlength=6 aria-label="주제 이름"><textarea id=listInput aria-label="제시어 목록"></textarea><p id=msg></p>','저장',()=>{
+let words=$('listInput').value.split('\n').map(w=>w.trim()).filter(Boolean),name=$('titleInput').value.trim()
+if(!name||words.length!==100||new Set(words).size!==100||words.some(w=>w.length>14)){$('msg').textContent='주제 이름과 중복 없는 제시어 100개가 필요해요. 각 제시어는 14자 이내로 입력하세요.';return false}
+Object.assign(d,{name,words,used:[]});fresh(d)
+})
+$('titleInput').value=d.name;$('listInput').value=d.words.join('\n')
+$('listInput').oninput=()=>$('msg').textContent=$('listInput').value.split('\n').filter(w=>w.trim()).length+' / 100개'
+}
+render()
+</script></html>
